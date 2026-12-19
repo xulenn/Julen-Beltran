@@ -49,7 +49,7 @@ test('translations keep exactly the placeholders of the English text', () => {
 
 test('a translation is never a copy of the English unless it is a name, number or unit', () => {
   const same = Object.entries(ES).filter(([k, v]) => k === v).map(([k]) => k);
-  const allowed = new Set(['S&P 500', 'Nasdaq-100', 'Dow Jones', 'Russell 2000', 'VIX', 'Bitcoin · IBIT', '1D', '5D', '1M', '6M', 'YTD', '{n} pts']);
+  const allowed = new Set(['S&P 500', 'Nasdaq-100', 'Dow Jones', 'Russell 2000 · IWM', 'VIX', 'Bitcoin · IBIT', '1D', '5D', '1M', '6M', 'YTD', '{n} pts']);
   assert.deepEqual(same.filter((k) => !allowed.has(k)), [], 'untranslated entries');
 });
 

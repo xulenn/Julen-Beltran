@@ -47,7 +47,7 @@
     'S&P 500': 'S&P 500',
     'Nasdaq-100': 'Nasdaq-100',
     'Dow Jones': 'Dow Jones',
-    'Russell 2000': 'Russell 2000',
+    'Russell 2000 · IWM': 'Russell 2000 · IWM',
     'VIX': 'VIX',
     'Gold · GLD': 'Oro · GLD',
     '20Y Treasuries · TLT': 'Bonos del Tesoro 20A · TLT',
