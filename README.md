@@ -28,12 +28,15 @@ Instead:
 
 1. `.github/workflows/market-data.yml` runs once each US trading day, in the evening after the close
    (plus an early-morning catch-up run), with no manual work.
-2. It runs `scripts/market-data.mjs`, which reads end-of-day daily bars from the Massive (formerly Polygon.io)
-   REST API and appends the days it does not have yet to the stored series. It writes
+2. It runs `scripts/market-data.mjs`, which reads end-of-day values from two free, documented APIs and appends the
+   days it does not have yet to the stored series: **FRED** (the St. Louis Fed) for the S&P 500, Dow Jones and VIX,
+   and **Massive** (formerly Polygon.io) for the Nasdaq-100 and the ETFs. Massive's free plan does not include the
+   S&P 500, Dow, Russell or VIX indices, which is why the Russell 2000 is shown through its ETF, IWM. It writes
    `live.json`, `history.json` (S&P 500), `sessions.json` and one `hist-<id>.json` per other asset in the ticker
-   (Nasdaq-100 quote, Dow, Russell 2000, VIX, gold, long Treasuries, bitcoin, eurozone, Spain).
-   The API key is the repository secret **`MARKET_API_KEY`** (Settings → Secrets and variables → Actions); it is sent
-   only in an `Authorization` header and never printed. The older history (S&P 500 since 1975) is kept as it is.
+   (Nasdaq-100 quote, Dow, Russell 2000 via IWM, VIX, gold, long Treasuries, bitcoin, eurozone, Spain).
+   The keys are the repository secrets **`MARKET_API_KEY`** (Massive) and **`FRED_API_KEY`** (FRED), under
+   Settings → Secrets and variables → Actions. They are never printed (GitHub also masks them in the logs).
+   The older history (S&P 500 since 1975) is kept as it is.
 3. The files are force-pushed as a single commit to the **`data`** branch, so `main` history never grows and
    Pages is not rebuilt on every refresh.
 4. The page fetches them from `raw.githubusercontent.com/<repo>/data/…` (the URL is in the
@@ -48,7 +51,7 @@ Things worth knowing:
 
 - Data is **end-of-day**: the page shows the date of the last close and warns if the data is stale. There is no
   intraday (1D / 5D) view.
-- **The job fails loudly.** If the key is missing, or any series is more than 6 days old (or no request worked), the
+- **The job fails loudly.** If a key is missing or refused, or any series is more than 6 days old (or no request worked), the
   run publishes whatever it could fetch and then finishes red, so GitHub emails the repository owner. (The previous
   source, Cboe's CDN, started refusing GitHub's runners on 19 Nov 2026 and the old job kept reporting success while the
   site went stale; that is why this check exists.) The unit tests in `scripts/market-data.test.mjs` pin the format.
@@ -56,7 +59,7 @@ Things worth knowing:
   would be written).
 - Nothing is ever fabricated: if data can't be loaded the section says so.
 - GitHub pauses scheduled workflows after 60 days without repository activity — re-enable it from the Actions tab.
-- Run it locally: `MARKET_API_KEY=… node scripts/market-data.mjs out` (Node 18+). Tests: `node --test scripts/market-data.test.mjs`.
+- Run it locally: `MARKET_API_KEY=… FRED_API_KEY=… node scripts/market-data.mjs out` (Node 18+). Tests: `node --test scripts/market-data.test.mjs`.
 
 ## How the site is organised
 

@@ -1,19 +1,20 @@
 // Run with: node --test scripts/market-data.test.mjs
-// Fixtures mimic the layout of the daily-aggregates API (results[] with t = start of the New York day in ms and c = close).
+// Fixtures mimic the layout of the two APIs: Massive's daily aggregates (results[] with t = start of the New York day in ms and c = close)
+// and FRED's observations (observations[] with date and value as text, "." on holidays).
 // They are generated in memory, never written to the repo and never shown on the site.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { etToEpoch, etNow, parseAggs, mergeDaily, quoteFromSeries, buildQuote, run, tuning, SYMBOLS } from './market-data.mjs';
+import { etToEpoch, etNow, parseAggs, parseFred, mergeDaily, quoteFromSeries, buildQuote, run, tuning, SYMBOLS } from './market-data.mjs';
 
 tuning.retryMs = 0;
 tuning.paceMs = 0;
 tuning.rateWaitMs = 0;
 const silent = () => {};
 const iso = (sec) => new Date(sec * 1000).toISOString();
-const KEY = { MARKET_API_KEY: 'test-key-123' };
+const KEY = { MARKET_API_KEY: 'test-key-123', FRED_API_KEY: 'fred-key-456' };
 const DAY = 86_400_000;
 const dayOf = (isoDate) => Math.floor(Date.parse(isoDate + 'T00:00:00Z') / DAY);
 const isoOf = (day) => new Date(day * DAY).toISOString().slice(0, 10);
@@ -62,6 +63,22 @@ test('parseAggs reads closes, dates them by their New York day, skips bad or rep
   assert.throws(() => parseAggs(null), /Empty/);
 });
 
+test('parseFred reads closes, skips holidays (".") and bad rows, accepts an empty range, reports the provider message', () => {
+  const p = parseFred({ observations: [
+    { date: '2026-12-23', value: '6010.5' },
+    { date: '2026-12-25', value: '.' }, // holiday
+    { date: '2026-12-28', value: '6020' },
+    { date: '2026-12-28', value: '6021' }, // repeats a day
+    { date: 'garbage', value: '1' },
+    { date: '2026-12-29', value: '-3' },
+  ] });
+  assert.deepEqual(p.d.map(isoOf), ['2026-12-23', '2026-12-28']);
+  assert.deepEqual(p.c, [6010.5, 6020]);
+  assert.deepEqual(parseFred({ observations: [] }), { d: [], c: [] });
+  assert.throws(() => parseFred({ error_code: 400, error_message: 'Bad Request. The value for variable api_key is not registered.' }), /not registered/);
+  assert.throws(() => parseFred(null), /Empty/);
+});
+
 test('mergeDaily appends only newer days and refuses a unit mix-up', () => {
   const prev = { d: [10, 11, 12], c: [100, 101, 102] };
   const m = mergeDaily(prev, { d: [11, 12, 13, 14], c: [999, 999, 103, 104] }); // overlap is ignored, not overwritten
@@ -97,23 +114,37 @@ function mockFetch(handler) {
 }
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-/** serves bars up to `last` for every ticker; `fail` maps ticker -> HTTP status */
+const FRED_START = { SP500: 6000, DJIA: 48000, VIXCLS: 20 };
+
+/** serves bars up to `last` for every asset; `fail` maps a Massive ticker or a FRED series id -> HTTP status; `start` sets the first level */
 function api({ last = '2026-12-21', fail = {}, start = {} } = {}) {
   const seen = [];
   const handler = (url, init) => {
-    const m = tickerOf(url);
     seen.push({ url, init });
+    if (url.startsWith('https://api.stlouisfed.org/')) {
+      const q = new URL(url).searchParams;
+      const id = q.get('series_id');
+      if (fail[id]) return json({ error_code: fail[id], error_message: 'not today' }, fail[id]);
+      const from = q.get('observation_start');
+      const to = q.get('observation_end');
+      const end = to < last ? to : last;
+      const observations = bars(from, end, { start: start[id] ?? FRED_START[id] }).map((b) => ({ realtime_start: to, realtime_end: to, date: isoOf(Math.floor((b.t + 12 * 3_600_000) / DAY)), value: String(b.c) }));
+      const holiday = observations.findIndex((o) => o.date === '2026-12-25');
+      if (holiday >= 0) observations[holiday].value = '.';
+      return json({ observation_start: from, observation_end: to, units: 'lin', count: observations.length, observations });
+    }
+    const m = tickerOf(url);
     if (!m) return new Response('nope', { status: 404 });
     const [, ticker, from, to] = m;
     if (fail[ticker]) return json({ status: 'ERROR', message: 'not today' }, fail[ticker]);
     const end = to < last ? to : last;
-    return json(aggs(ticker, bars(from, end, { start: start[ticker] ?? (ticker === 'I:DJI' ? 48000 : ticker === 'I:SPX' ? 6000 : 100), volume: !ticker.startsWith('I:') })));
+    return json(aggs(ticker, bars(from, end, { start: start[ticker] ?? 100, volume: !ticker.startsWith('I:') })));
   };
   handler.seen = seen;
   return handler;
 }
 
-test('run(): first run builds every file; the key travels in a header, not in the URL', async () => {
+test('run(): first run builds every file; each key goes only to its own provider', async () => {
   const handler = api();
   const restore = mockFetch(handler);
   try {
@@ -122,7 +153,7 @@ test('run(): first run builds every file; the key travels in a header, not in th
     assert.equal(r.problem, '');
     assert.equal(r.ok, SYMBOLS.length);
     const live = JSON.parse(await readFile(join(dir, 'live.json'), 'utf8'));
-    assert.equal(live.source, 'massive');
+    assert.equal(live.source, 'massive+fred');
     assert.equal(live.delay, 'eod');
     assert.equal(live.spx, null);
     assert.equal(live.quotes.length, SYMBOLS.length);
@@ -141,9 +172,18 @@ test('run(): first run builds every file; the key travels in a header, not in th
     assert.equal(gld.id, 'gld');
     await assert.rejects(readFile(join(dir, 'hist-ndx.json'), 'utf8'), /ENOENT/);
     assert.deepEqual(JSON.parse(await readFile(join(dir, 'sessions.json'), 'utf8')).sessions, {});
-    for (const { url, init } of handler.seen) {
-      assert.ok(!url.includes('test-key-123'), 'key must not appear in a URL');
+    const fredCalls = handler.seen.filter((x) => x.url.startsWith('https://api.stlouisfed.org/'));
+    const massiveCalls = handler.seen.filter((x) => x.url.startsWith('https://api.massive.com/'));
+    assert.equal(fredCalls.length + massiveCalls.length, SYMBOLS.length, 'one request per asset, nothing sent anywhere else');
+    assert.deepEqual(fredCalls.map((x) => new URL(x.url).searchParams.get('series_id')).sort(), ['DJIA', 'SP500', 'VIXCLS']);
+    for (const { url, init } of massiveCalls) {
+      assert.ok(!url.includes('test-key-123') && !url.includes('fred-key-456'), 'no key in a Massive URL');
       assert.equal(init.headers.authorization, 'Bearer test-key-123');
+    }
+    for (const { url, init } of fredCalls) {
+      assert.equal(new URL(url).searchParams.get('api_key'), 'fred-key-456');
+      assert.ok(!url.includes('test-key-123'), "Massive's key never goes to FRED");
+      assert.equal(init.headers.authorization, undefined);
     }
   } finally { restore(); }
 });
@@ -152,7 +192,7 @@ test('run(): a gap is filled and older history is left exactly as it was', async
   const dir = await mkdtemp(join(tmpdir(), 'md-'));
   const old = bars('1975-01-02', '2026-11-18', { start: 90 }).map((b) => ({ d: Math.floor((b.t + 12 * 3_600_000) / DAY), c: Number(b.c.toFixed(2)) })); // stored files hold 2 decimals
   await writeFile(join(dir, 'history.json'), JSON.stringify({ v: 1, symbol: '^SPX', name: 'S&P 500', source: 'cboe', generated: '2026-11-19T21:00:00Z', d: old.map((x) => x.d), c: old.map((x) => x.c), sparks: {} }));
-  const restore = mockFetch(api({ start: { 'I:SPX': old[old.length - 1].c } }));
+  const restore = mockFetch(api({ start: { SP500: old[old.length - 1].c } }));
   try {
     await run(dir, silent, KEY, NOW);
     const hist = JSON.parse(await readFile(join(dir, 'history.json'), 'utf8'));
@@ -182,7 +222,7 @@ test('run(): a failing ticker keeps its previous quote and series, and is counte
   let restore = mockFetch(api({ last: '2026-12-18' }));
   try { await run(dir, silent, KEY, new Date('2026-12-19T15:00:00Z')); } finally { restore(); }
   const before = JSON.parse(await readFile(join(dir, 'live.json'), 'utf8')).quotes.find((q) => q.id === 'gld');
-  restore = mockFetch(api({ fail: { GLD: 500, 'I:RUT': 500 } }));
+  restore = mockFetch(api({ fail: { GLD: 500, IWM: 500 } }));
   try {
     const r = await run(dir, silent, KEY, NOW);
     assert.equal(r.failures, 2);
@@ -203,19 +243,20 @@ test('run(): data that stops arriving is reported as a problem so the workflow c
     const dir = await mkdtemp(join(tmpdir(), 'md-'));
     const r = await run(dir, silent, KEY, NOW);
     assert.match(r.problem, /stale data/);
-    assert.match(r.problem, /I:SPX \(12 days old\)/);
+    assert.match(r.problem, /I:SPX \(12 days old\)/); // the S&P 500 comes from FRED
+    assert.match(r.problem, /GLD \(12 days old\)/); // ETFs from Massive
   } finally { restore(); }
 });
 
 test('run(): no key, a refused key and a dead source all fail clearly, without leaking the key', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'md-'));
-  await assert.rejects(run(dir, silent, {}, NOW), /MARKET_API_KEY is not set/);
+  await assert.rejects(run(dir, silent, {}, NOW), /Neither MARKET_API_KEY nor FRED_API_KEY is set/);
   let restore = mockFetch(() => json({ status: 'NOT_AUTHORIZED', message: 'Your plan does not include this data.' }, 403));
   try {
     const logs = [];
     await assert.rejects(run(dir, (m) => logs.push(m), KEY, NOW), /No market data/);
     assert.ok(logs.some((l) => /HTTP 403: Your plan does not include this data/.test(l)));
-    assert.ok(!logs.join('\n').includes('test-key-123'));
+    assert.ok(!logs.join('\n').includes('test-key-123') && !logs.join('\n').includes('fred-key-456'));
   } finally { restore(); }
   restore = mockFetch(() => new Response('down', { status: 503 }));
   try { await assert.rejects(run(await mkdtemp(join(tmpdir(), 'md-')), silent, KEY, NOW), /No market data/); } finally { restore(); }
@@ -247,10 +288,51 @@ test('run(): a series that suddenly changes units is ignored, not published', as
   let restore = mockFetch(api({ last: '2026-12-18' }));
   try { await run(dir, silent, KEY, new Date('2026-12-19T15:00:00Z')); } finally { restore(); }
   const before = JSON.parse(await readFile(join(dir, 'hist-dji.json'), 'utf8'));
-  restore = mockFetch(api({ start: { 'I:DJI': 480 } })); // the Dow suddenly 100x smaller
+  restore = mockFetch(api({ start: { DJIA: 480 } })); // the Dow suddenly 100x smaller
   try {
     const r = await run(dir, silent, KEY, NOW);
     assert.equal(r.failures, 1);
     assert.deepEqual(JSON.parse(await readFile(join(dir, 'hist-dji.json'), 'utf8')).c, before.c);
+  } finally { restore(); }
+});
+
+test('run(): with only one of the two keys, the assets of the other provider fail loudly and the rest still work', async () => {
+  const restore = mockFetch(api());
+  try {
+    const logs = [];
+    const dir = await mkdtemp(join(tmpdir(), 'md-'));
+    const r = await run(dir, (m) => logs.push(m), { MARKET_API_KEY: 'test-key-123' }, NOW); // no FRED key
+    assert.equal(r.failures, 3);
+    assert.equal(r.ok, SYMBOLS.length - 3);
+    assert.match(r.problem, /I:SPX \(no data\)/);
+    assert.ok(logs.some((l) => /FRED_API_KEY is not set/.test(l)));
+    const live = JSON.parse(await readFile(join(dir, 'live.json'), 'utf8'));
+    assert.ok(!live.quotes.some((q) => q.id === 'spx'), 'no S&P 500 quote is invented');
+    assert.ok(live.quotes.some((q) => q.id === 'gld'));
+  } finally { restore(); }
+});
+
+test('run(): a refused FRED key is reported with its own message and never printed', async () => {
+  const logs = [];
+  const inner = api();
+  const restore = mockFetch((url, init) => (url.startsWith('https://api.stlouisfed.org/') ? json({ error_code: 400, error_message: 'Bad Request. The value for variable api_key is not registered.' }, 400) : inner(url, init)));
+  try {
+    const r = await run(await mkdtemp(join(tmpdir(), 'md-')), (m) => logs.push(m), KEY, NOW);
+    assert.equal(r.failures, 3);
+    assert.ok(logs.some((l) => /HTTP 400: Bad Request. The value for variable api_key is not registered/.test(l)));
+    assert.ok(!logs.join('\n').includes('fred-key-456'));
+  } finally { restore(); }
+});
+
+test('run(): the retired Russell 2000 index file is removed and the ETF takes its place', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'md-'));
+  await writeFile(join(dir, 'hist-rut.json'), JSON.stringify({ v: 1, id: 'rut', d: [1], c: [1] }));
+  const restore = mockFetch(api());
+  try {
+    await run(dir, silent, KEY, NOW);
+    await assert.rejects(readFile(join(dir, 'hist-rut.json'), 'utf8'), /ENOENT/);
+    const live = JSON.parse(await readFile(join(dir, 'live.json'), 'utf8'));
+    assert.ok(live.histories.includes('iwm') && !live.histories.includes('rut'));
+    assert.equal(live.quotes.find((q) => q.id === 'iwm').name, 'Russell 2000 · IWM');
   } finally { restore(); }
 });

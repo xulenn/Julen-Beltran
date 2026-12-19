@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 // Market data fetcher for the Markets page of the site.
 //
-//   node scripts/market-data.mjs <outDir>        (needs MARKET_API_KEY in the environment)
+//   node scripts/market-data.mjs <outDir>        (needs MARKET_API_KEY and FRED_API_KEY in the environment)
 //
-// Source: end-of-day prices from Massive (formerly Polygon.io), through its documented REST API and
-// a free API key kept as a GitHub Actions secret. Cboe's public quote CDN, which this script used
-// before, now answers 403 to every request from GitHub's servers. Prices are daily closes: the page
-// says so, and its 1-day and 5-day views (which need intraday data) disappear on their own.
+// Sources: end-of-day prices through two documented REST APIs, each with a free API key kept as a
+// GitHub Actions secret:
+//   - Massive (formerly Polygon.io), MARKET_API_KEY: the Nasdaq-100 and the ETFs. Its free plan does
+//     not include the S&P 500, Dow, Russell or VIX indices (HTTP 403 "not entitled").
+//   - FRED, the Federal Reserve Bank of St. Louis, FRED_API_KEY: the S&P 500, Dow Jones and VIX.
+// Cboe's public quote CDN, which this script used before, now answers 403 to every request from
+// GitHub's servers. Prices are daily closes: the page says so, and its 1-day and 5-day views (which
+// need intraday data) disappear on their own.
 //
 // Files written to <outDir>:
 //
@@ -26,29 +30,33 @@
 // previous value is kept and the page shows its real timestamp. A run that cannot reach any data,
 // or whose S&P 500 data is more than a few days old, reports a problem so the workflow fails loudly.
 
-import { mkdir, readFile, writeFile, appendFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, appendFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const BASE = (process.env.MARKET_API_BASE || 'https://api.massive.com').replace(/\/+$/, '');
-const SOURCE = 'massive';
+const FRED_BASE = (process.env.FRED_API_BASE || 'https://api.stlouisfed.org').replace(/\/+$/, '');
+const SOURCE = 'massive+fred';
 const START_DAYS = 70; // first fetch of a series that has nothing stored yet
 const OVERLAP_DAYS = 10; // re-read this many days before the last stored close
 const MAX_JUMP = 0.35; // largest believable overnight change of a close
 const STALE_AFTER_DAYS = 6; // S&P 500 data older than this is a problem, not a long weekend
 
 export const SYMBOLS = [
-  { id: 'spx', ticker: 'I:SPX', name: 'S&P 500', digits: 2 },
+  { id: 'spx', ticker: 'I:SPX', name: 'S&P 500', digits: 2, src: 'fred', series: 'SP500' },
   { id: 'ndx', ticker: 'I:NDX', name: 'Nasdaq-100', digits: 2, noHistory: true },
-  { id: 'dji', ticker: 'I:DJI', name: 'Dow Jones', digits: 0 },
-  { id: 'rut', ticker: 'I:RUT', name: 'Russell 2000', digits: 2 },
-  { id: 'vix', ticker: 'I:VIX', name: 'VIX', digits: 2, invert: true },
+  { id: 'dji', ticker: 'I:DJI', name: 'Dow Jones', digits: 0, src: 'fred', series: 'DJIA' },
+  { id: 'iwm', ticker: 'IWM', name: 'Russell 2000 · IWM', digits: 2 },
+  { id: 'vix', ticker: 'I:VIX', name: 'VIX', digits: 2, invert: true, src: 'fred', series: 'VIXCLS' },
   { id: 'gld', ticker: 'GLD', name: 'Gold · GLD', digits: 2 },
   { id: 'tlt', ticker: 'TLT', name: '20Y Treasuries · TLT', digits: 2 },
   { id: 'ibit', ticker: 'IBIT', name: 'Bitcoin · IBIT', digits: 2 },
   { id: 'ezu', ticker: 'EZU', name: 'Eurozone · EZU', digits: 2 },
   { id: 'ewp', ticker: 'EWP', name: 'Spain · EWP', digits: 2 },
 ];
+
+// files of assets that are no longer tracked (the Russell 2000 index is not on the free plan; its ETF replaced it): removed on the next run
+const RETIRED_FILES = ['hist-rut.json'];
 
 export const tuning = { retryMs: 1500, paceMs: 12_500, rateWaitMs: 20_000 }; // free plan: 5 requests a minute; tests set these to 0
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -91,23 +99,22 @@ export function etNow(date = new Date()) {
 
 // ---------------------------------------------------------------- HTTP
 
-/** Daily bars for one ticker between two ISO dates (inclusive). The key travels in a header, never in the URL or the log. */
-async function getAggs(def, from, to, key, { tries = 3 } = {}) {
-  const url = `${BASE}/v2/aggs/ticker/${def.ticker}/range/1/day/${from}/${to}?adjusted=true&sort=asc&limit=5000`;
+/**
+ * One GET with retries. A refused request (400/401/403) is final and reports the provider's own message; 429 waits and retries.
+ * Neither the URL nor the key is ever put in an error message or a log line.
+ */
+async function http(url, headers, parse, { tries = 3 } = {}) {
   let lastErr;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await fetch(url, {
-        headers: { authorization: `Bearer ${key}`, accept: 'application/json', 'user-agent': 'julen-beltran-site-data/2.0 (+https://github.com/xulenn/Julen-Beltran)' },
-        signal: AbortSignal.timeout(30_000),
-      });
+      const res = await fetch(url, { headers: { accept: 'application/json', 'user-agent': 'julen-beltran-site-data/2.0 (+https://github.com/xulenn/Julen-Beltran)', ...headers }, signal: AbortSignal.timeout(30_000) });
       if (res.status === 429) { lastErr = new Error('HTTP 429 (rate limit)'); await sleep(tuning.rateWaitMs); continue; }
-      if (res.status === 401 || res.status === 403) {
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
         const body = await res.json().catch(() => ({}));
-        throw Object.assign(new Error(`HTTP ${res.status}: ${body.message || body.error || 'the key was refused or the plan does not include this ticker'}`), { fatal: true });
+        throw Object.assign(new Error(`HTTP ${res.status}: ${body.message || body.error_message || body.error || 'the key was refused or the plan does not include this series'}`), { fatal: true });
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return parseAggs(await res.json());
+      return parse(await res.json());
     } catch (err) {
       lastErr = err;
       if (err.fatal) break;
@@ -115,6 +122,17 @@ async function getAggs(def, from, to, key, { tries = 3 } = {}) {
     }
   }
   throw lastErr;
+}
+
+/** Daily bars for one asset between two ISO dates (inclusive), from the provider that carries it. The key travels in a header (Massive) or in FRED's documented api_key parameter, never in a log. */
+function getDaily(def, from, to, env) {
+  if (def.src === 'fred') {
+    if (!env.FRED_API_KEY) throw new Error('FRED_API_KEY is not set (repository secret FRED_API_KEY)');
+    const q = new URLSearchParams({ series_id: def.series, api_key: env.FRED_API_KEY, file_type: 'json', observation_start: from, observation_end: to, sort_order: 'asc' });
+    return http(`${FRED_BASE}/fred/series/observations?${q}`, {}, parseFred);
+  }
+  if (!env.MARKET_API_KEY) throw new Error('MARKET_API_KEY is not set (repository secret MARKET_API_KEY)');
+  return http(`${BASE}/v2/aggs/ticker/${def.ticker}/range/1/day/${from}/${to}?adjusted=true&sort=asc&limit=5000`, { authorization: `Bearer ${env.MARKET_API_KEY}` }, parseAggs);
 }
 
 // ---------------------------------------------------------------- parsers (pure, unit-tested)
@@ -132,6 +150,24 @@ export function parseAggs(json) {
     if (!Number.isFinite(t) || !Number.isFinite(close) || close <= 0) continue;
     // a daily bar is stamped at the start of its New York day; +12 h lands on the right calendar date whichever way it is stamped
     const day = Math.floor((t + 12 * 3_600_000) / DAY);
+    if (d.length && day <= d[d.length - 1]) continue;
+    d.push(day);
+    c.push(close);
+  }
+  return { d, c };
+}
+
+/** FRED observations -> { d, c }. Holidays come as "." (no value) and are skipped. An empty range is fine. */
+export function parseFred(json) {
+  if (!json || typeof json !== 'object') throw new Error('Empty response');
+  if (json.error_message) throw new Error(String(json.error_message));
+  const rows = Array.isArray(json.observations) ? json.observations : [];
+  const d = [];
+  const c = [];
+  for (const r of rows) {
+    const close = Number(r?.value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r?.date)) || !Number.isFinite(close) || close <= 0 || r.value === '.') continue;
+    const day = isoToDay(r.date);
     if (d.length && day <= d[d.length - 1]) continue;
     d.push(day);
     c.push(close);
@@ -195,9 +231,9 @@ const stable = (o) => JSON.stringify(o, (key, v) => (key === 'generated' ? undef
 const histFile = (def) => (def.id === 'spx' ? 'history.json' : `hist-${def.id}.json`);
 
 export async function run(outDir, log = console.log, env = process.env, now = new Date()) {
-  const key = env.MARKET_API_KEY;
-  if (!key) throw new Error('MARKET_API_KEY is not set. Add it as a repository secret: Settings -> Secrets and variables -> Actions.');
+  if (!env.MARKET_API_KEY && !env.FRED_API_KEY) throw new Error('Neither MARKET_API_KEY nor FRED_API_KEY is set. Add them as repository secrets: Settings -> Secrets and variables -> Actions.');
   await mkdir(outDir, { recursive: true });
+  for (const f of RETIRED_FILES) await rm(join(outDir, f), { force: true });
   const prevLive = await readJson(join(outDir, 'live.json'));
   const prevHist = await readJson(join(outDir, 'history.json'));
   const prevSess = await readJson(join(outDir, 'sessions.json'));
@@ -212,13 +248,14 @@ export async function run(outDir, log = console.log, env = process.env, now = ne
   const quotes = [];
   const files = [];
 
-  for (const [i, def] of SYMBOLS.entries()) {
-    if (i) await sleep(tuning.paceMs);
+  let massiveCalls = 0;
+  for (const def of SYMBOLS) {
+    if (def.src !== 'fred' && massiveCalls++) await sleep(tuning.paceMs); // Massive's free plan allows 5 requests a minute; FRED allows 120
     const prev = def.noHistory ? null : def.id === 'spx' ? (prevHist ? { d: prevHist.d, c: prevHist.c } : null) : await readJson(join(outDir, histFile(def))).then((j) => (j ? { d: j.d, c: j.c } : null));
     const lastDay = prev?.d?.length ? prev.d[prev.d.length - 1] : null;
     const from = dayToIso(lastDay != null ? lastDay - OVERLAP_DAYS : todayDay - START_DAYS);
     try {
-      const fresh = await getAggs(def, from, today, key);
+      const fresh = await getDaily(def, from, today, env);
       // free plans serve end-of-day data: never trust a bar for a session that has not finished
       while (fresh.d.length && fresh.d[fresh.d.length - 1] === todayDay && hour < 17) { fresh.d.pop(); fresh.c.pop(); }
       const merged = mergeDaily(def.noHistory ? null : prev, fresh);

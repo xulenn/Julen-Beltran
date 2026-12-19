@@ -4,9 +4,9 @@ name: market-data
 # `data` branch (a single force-pushed commit, so history never grows and `main` is never touched).
 # The site reads https://raw.githubusercontent.com/<owner>/<repo>/data/{live,history,hist-*,sessions}.json
 #
-# Prices are end-of-day bars from the Massive (formerly Polygon.io) REST API. The API key is the
-# repository secret MARKET_API_KEY (Settings > Secrets and variables > Actions); it is sent only in
-# an Authorization header and never printed.
+# Prices are end-of-day values from two free APIs, each with its own repository secret
+# (Settings > Secrets and variables > Actions): MARKET_API_KEY for Massive (formerly Polygon.io: Nasdaq-100
+# and the ETFs) and FRED_API_KEY for FRED, the St. Louis Fed (S&P 500, Dow Jones, VIX). Keys are never printed.
 #
 # If the data stalls (no key, key rejected, provider down for several days) the job finishes red,
 # so GitHub emails the repository owner instead of the site quietly going stale.
@@ -56,6 +56,7 @@ jobs:
         id: fetch
         env:
           MARKET_API_KEY: ${{ secrets.MARKET_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: node scripts/market-data.mjs out
 
       - name: Publish to data branch
