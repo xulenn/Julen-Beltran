@@ -10,16 +10,14 @@ Hand-written HTML, CSS and JavaScript — no framework, no build step, no chart 
 index.html              the page (English)
 es/index.html           the same page in Spanish (see "The Spanish version" below)
 assets/css/main.css     all styles (light/dark themes, responsive)
-assets/js/app.js        UI: theme, nav, reveals, reading shelf, ⌘K command palette
-assets/js/market.js     the S&P 500 section: ticker, canvas chart, stats, calculator
-assets/js/lab.js        the Risk lab section (five panels, rendered from the S&P history)
-assets/js/risk-math.js  the Risk lab's maths: pure functions, unit-tested
+assets/js/app.js        UI: theme, the page router, reveals, reading shelf, ⌘K command palette
+assets/js/market.js     the Markets page: ticker, canvas chart, summary line, stats, calculator
 assets/js/books.js      reading-list data and notes
 assets/js/i18n.js       t() + locale helpers shared by every script
 assets/js/lang-es.js    Spanish dictionary for the scripts; books-es.js = Spanish book notes
 assets/img, fonts, docs optimised images, self-hosted fonts (OFL), CVs and portfolio report
 assets/icons            apple-touch / PWA icons (site.webmanifest at the root; no service worker on purpose)
-scripts/                market-data fetcher + Risk-lab maths tests
+scripts/                market-data fetcher + translation/structure tests
 .github/workflows/      scheduled data refresh (market-data.yml) and unit tests (tests.yml)
 ```
 
@@ -52,25 +50,30 @@ Things worth knowing:
 - GitHub pauses scheduled workflows after 60 days without repository activity — re-enable it from the Actions tab.
 - Run it locally: `node scripts/market-data.mjs out` (Node 18+). Tests: `node --test scripts/market-data.test.mjs`.
 
-## The Risk lab
+## How the site is organised
 
-`assets/js/lab.js` answers five questions from the same daily S&P 500 series as the chart (holding-period
-outcomes, drawdowns, missing the best days, fat tails, seasonality — a years × months heat map plus per-calendar-month
-averages with 95% ranges, drawn on a validated blue↔red diverging scale). All numbers are computed in the browser by
-`assets/js/risk-math.js`, whose unit tests (`node --test scripts/risk-math.test.mjs`) use series with
-analytically known answers. The text under each chart is generated from the numbers, so it can't drift out of sync.
+The home page is the hero, the market ticker and an **index** of eight tiles. Each tile opens one page of the site
+(Career, Studies, About me, Portfolio, Projects, Markets, Reading, Contact) instead of one long scroll. It is still a single
+HTML file per language: the pages are the `<section class="view">` blocks, and `app.js` shows one at a time from the URL
+hash (`#experience`, `#markets`, ...), so links, the back button and the ⌘K menu all work, and the browser tab title follows
+the page. A tiny script in `<head>` picks the right page before the first paint. Without JavaScript everything is simply
+shown as one long page. Old `#lab` links land on Markets (the Risk lab was removed).
+
+The Markets page shows the everyday view first: price, a one-sentence summary of the chosen period, the chart with its
+period buttons and four key numbers. Chart types, compare, log scale, the data table and the other four numbers sit behind
+"More chart options" and "More numbers". The "what if you had invested" calculator is below.
 
 ## The Spanish version
 
 `es/index.html` is the whole site in Spanish, served at `/es/` (so it has its own URL for sharing and search; both pages
 declare `hreflang` alternates and are in `sitemap.xml`). What decides which one a visitor sees:
 
-1. The **EN / ES link in the nav** always works and remembers the choice (`localStorage.lang`), keeping the section you were on.
+1. The **EN / ES link in the nav** always works and remembers the choice (`localStorage.lang`), keeping the page you were on.
 2. On the **first visit** to the English page, a tiny inline script sends Spanish-, Basque-, Catalan- and Galician-language
    browsers to `/es/` (nothing is redirected once a choice is saved, and `?lang=en` opts out). The Spanish page never redirects.
 
 How it is built: the HTML text is translated in `es/index.html`; everything the scripts print (chart labels, tooltips, stat
-tiles, the Risk lab's generated sentences, the command palette, toasts) goes through `t('English text {placeholder}')` and is
+tiles, the summary sentence, the command palette, toasts) goes through `t('English text {placeholder}')` and is
 looked up in `assets/js/lang-es.js`. Numbers, dates and currency use the page locale (`es-ES`: `7.722,72`, `2 oct`, `10.000 $`,
 `12,5 %` with a non-breaking space). Book titles stay as they are; categories and notes come from `books-es.js`.
 

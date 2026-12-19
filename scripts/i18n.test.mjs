@@ -13,7 +13,7 @@ const root = new URL('../', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
 const ES = require('../assets/js/lang-es.js');
 
-const SOURCES = ['assets/js/app.js', 'assets/js/market.js', 'assets/js/lab.js'];
+const SOURCES = ['assets/js/app.js', 'assets/js/market.js'];
 const CALL = /(?<![\w$.])t\(\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)/g;
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 
@@ -113,9 +113,9 @@ test('the Spanish page declares its language, loads the Spanish files and points
   assert.match(ES_HTML, /<html lang="es"[^>]*data-root="\.\.\/"/);
   assert.match(EN_HTML, /<html lang="en"/);
   const order = [...ES_HTML.matchAll(/<script src="([^"]+)" defer><\/script>/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['../assets/js/lang-es.js', '../assets/js/i18n.js', '../assets/js/books.js', '../assets/js/books-es.js', '../assets/js/app.js', '../assets/js/market.js', '../assets/js/risk-math.js', '../assets/js/lab.js']);
+  assert.deepEqual(order, ['../assets/js/lang-es.js', '../assets/js/i18n.js', '../assets/js/books.js', '../assets/js/books-es.js', '../assets/js/app.js', '../assets/js/market.js']);
   const en = [...EN_HTML.matchAll(/<script src="([^"]+)" defer><\/script>/g)].map((m) => m[1]);
-  assert.deepEqual(en, ['assets/js/i18n.js', 'assets/js/books.js', 'assets/js/app.js', 'assets/js/market.js', 'assets/js/risk-math.js', 'assets/js/lab.js']);
+  assert.deepEqual(en, ['assets/js/i18n.js', 'assets/js/books.js', 'assets/js/app.js', 'assets/js/market.js']);
   const bad = [...clean(ES_HTML).matchAll(/(?:href|src|srcset)="(?!https?:|#|mailto:|\.\.\/)[^"]*"/g)].map((m) => m[0]);
   assert.deepEqual(bad, [], 'paths on the Spanish page must start with ../');
   for (const f of order) assert.ok(fs.existsSync(new URL(f.replace('../', ''), root)), `${f} does not exist`);
@@ -142,6 +142,28 @@ test('the first-visit redirect only lives on the English page and respects a sav
   assert.ok(!ES_HTML.includes('location.replace'), 'Spanish page never redirects');
   assert.ok(EN_HTML.includes("localStorage.getItem('lang')"));
   assert.ok(EN_HTML.includes('lang=en'), '?lang=en opts out');
+});
+
+/* ---------- the index and its pages ---------- */
+test('the index, the menu and the pages agree, in both languages', () => {
+  const app = read('assets/js/app.js');
+  const appViews = [...app.match(/const VIEWS = \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.equal(appViews.length, 8);
+  for (const [name, html] of [['en', EN_HTML], ['es', ES_HTML]]) {
+    const tiles = [...html.matchAll(/<a class="tile" href="#(\w+)">/g)].map((m) => m[1]);
+    const nav = [...html.matchAll(/<li><a href="#(\w+)">/g)].map((m) => m[1]);
+    const views = [...html.matchAll(/<section class="section[^"]*\bview" id="(\w+)"/g)].map((m) => m[1]);
+    const early = [...html.match(/var views = \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+    assert.deepEqual(tiles, appViews, `${name}: tiles follow the order the scripts know`);
+    assert.deepEqual(nav, appViews, `${name}: menu order`);
+    assert.deepEqual([...views].sort(), [...appViews].sort(), `${name}: every tile has a page`);
+    assert.deepEqual([...early].sort(), [...appViews].sort(), `${name}: the early <head> script knows the same pages`);
+    assert.equal((html.match(/<h1 class="sr-only">/g) || []).length, 8, `${name}: each page has a top-level heading`);
+    assert.ok(!/id="lab"|risk-math|lab\.js/.test(html), `${name}: the Risk lab is gone`);
+    // every page is reachable "next" in order, ending at contact
+    const nexts = [...html.matchAll(/class="next" href="#(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual(nexts, appViews.slice(1), `${name}: next links walk the pages in order`);
+  }
 });
 
 /* ---------- the reading list ---------- */

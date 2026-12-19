@@ -76,7 +76,7 @@
     ranges: $('#mk-ranges'), modes: $('#mk-modes'), logBtn: $('#mk-log'), tableBtn: $('#mk-table-btn'),
     tableWrap: $('#mk-table-wrap'), table: $('#mk-table'), chart: $('#mk-chart'), canvas: $('#mk-canvas'),
     tip: $('#mk-tip'), overlay: $('#mk-overlay'), overlayMsg: $('#mk-overlay-msg'), retry: $('#mk-retry'),
-    live: $('#mk-live'), stats: $('#mk-stats'),
+    live: $('#mk-live'), stats: $('#mk-stats'), statsMore: $('#mk-stats-more'), summary: $('#mk-summary'),
     calc: $('#calc'), amount: $('#calc-amount'), year: $('#calc-year'), cres: $('#calc-result'), ccanvas: $('#calc-canvas'),
     ticker: $('#ticker'), track: $('#ticker-track'), mini: $('#mini-market'),
     asset: $('#mk-asset'), cmpBtn: $('#mk-cmp-btn'), cmpWrap: $('#mk-cmp-wrap'), cmpSel: $('#mk-cmp'), legend: $('#mk-legend'),
@@ -113,8 +113,7 @@
     if (live.status === 'fulfilled' && validLive(live.value)) S.live = live.value;
     if (hist.status === 'fulfilled' && validHist(hist.value)) prepareHistory(hist.value);
     if (sess.status === 'fulfilled' && sess.value?.sessions) S.sess = sess.value;
-    if (!S.live && !S.hist) { setState('error'); document.dispatchEvent(new CustomEvent('jb:market-error')); return; }
-    if (!S.histRaw) document.dispatchEvent(new CustomEvent('jb:market-error')); // the risk lab needs the daily history
+    if (!S.live && !S.hist) { setState('error'); return; }
     S.synthetic = Boolean(S.live?.synthetic || S.hist?.synthetic);
     applyLive(); // cheap: header, ticker, hero widget
     buildAssets();
@@ -130,9 +129,6 @@
     S.hist = h;
     S.histRaw = { d, c };
     S.hists.spx = S.histRaw;
-    window.JB = window.JB || {};
-    window.JB.history = { d, c }; // the risk lab (lab.js) reads the same series
-    document.dispatchEvent(new CustomEvent('jb:history'));
   }
   /** Daily series for an asset as typed arrays, with today's live price appended when the nightly history lags. */
   function histArrays(id = S.sym) {
@@ -851,7 +847,7 @@
     if (S.mode === 'dd') {
       let lo = 0;
       for (let i = 1; i < n; i++) if (series[i] < series[lo]) lo = i;
-      if (lo !== n - 1 && series[lo] < -0.5) put(lo, t('Max drawdown {v}', { v: fmtPct(v.dd[lo], 1) }), false);
+      if (lo !== n - 1 && series[lo] < -0.5) put(lo, t('Biggest fall {v}', { v: fmtPct(v.dd[lo], 1) }), false);
       return;
     }
     if (long) {
@@ -922,19 +918,23 @@
   new ResizeObserver(() => { if (S.view) { resize(); draw(); } }).observe(E.chart);
   if (document.fonts?.ready) document.fonts.ready.then(() => S.view && draw());
 
+  /** The range as a phrase that follows a verb: "today", "over the last year", "since 1975". */
+  function periodName(v) {
+    return { '1D': t('today'), '5D': t('over the last 5 sessions'), '1M': t('over the last month'), '6M': t('over the last 6 months'), YTD: t('this year so far'), '1Y': t('over the last year'), '5Y': t('over the last 5 years'), MAX: t('since {year}', { year: new Date(v.xs[0]).getUTCFullYear() }) }[v.range];
+  }
   function updateAria() {
     const v = S.view;
     if (!v) return;
     const n = v.xs.length;
     const chg = (v.ys[n - 1] / v.base - 1) * 100;
-    const name = { '1D': t('today'), '5D': t('the last 5 sessions'), '1M': t('the last month'), '6M': t('the last 6 months'), YTD: t('this year so far'), '1Y': t('the last year'), '5Y': t('the last 5 years'), MAX: t('since {year}', { year: new Date(v.xs[0]).getUTCFullYear() }) }[v.range];
+    const name = periodName(v);
     if (v.ys2) {
       const chg2 = (v.ys2[n - 1] / v.base2 - 1) * 100;
-      E.canvas.setAttribute('aria-label', t('{a} versus {b}, percentage change over {period}: {a} {pa}, {b} {pb}. Use the left and right arrow keys to read values.', { a: symName(S.sym), b: symName(S.cmp), period: name, pa: fmtPct(chg, 1), pb: fmtPct(chg2, 1) }));
+      E.canvas.setAttribute('aria-label', t('{a} versus {b}, percentage change {period}: {a} {pa}, {b} {pb}. Use the left and right arrow keys to read values.', { a: symName(S.sym), b: symName(S.cmp), period: name, pa: fmtPct(chg, 1), pb: fmtPct(chg2, 1) }));
       return;
     }
     const kind = S.mode === 'dd' ? t('drawdown') : S.mode === 'pct' ? t('percentage change') : t('price');
-    E.canvas.setAttribute('aria-label', t('{a} {kind} over {period}: {chg}, latest {last}. Use the left and right arrow keys to read values.', { a: symName(S.sym), kind, period: name, chg: fmtPct(chg, 1), last: fmtSym(S.sym, v.ys[n - 1]) }));
+    E.canvas.setAttribute('aria-label', t('{a} {kind} {period}: {chg}, latest {last}. Use the left and right arrow keys to read values.', { a: symName(S.sym), kind, period: name, chg: fmtPct(chg, 1), last: fmtSym(S.sym, v.ys[n - 1]) }));
   }
 
   /* ---------- hover, touch, keyboard ---------- */
@@ -1063,6 +1063,20 @@
     return cov / Math.sqrt((saa / n - (sa / n) ** 2) * (sbb / n - (sb / n) ** 2));
   }
 
+  /** The four most useful numbers are shown; the rest sit in the collapsed "More numbers" block. */
+  function putTiles(tiles) {
+    E.stats.append(...tiles.slice(0, 4));
+    E.statsMore.append(...tiles.slice(4));
+    E.statsMore.parentElement.hidden = tiles.length <= 4;
+  }
+  /** One plain sentence about the range on screen. */
+  function renderSummary(v, pct, worstDd) {
+    if (Math.abs(pct) < 0.05) return;
+    let text = t('{name} is {dir} {amount} {period}.', { name: symName(S.sym), dir: pct > 0 ? t('up') : t('down'), amount: `${nf(1).format(Math.abs(pct))}${PC}`, period: periodName(v) });
+    if (v.kind === 'daily' && worstDd < -0.5) text += ' ' + t('Its biggest fall from a peak in that time was {dd}.', { dd: fmtPct(worstDd, 1) });
+    E.summary.textContent = text;
+  }
+
   function renderCompareStats(v) {
     const n = v.xs.length;
     const A = symName(S.sym), B = symName(S.cmp);
@@ -1073,16 +1087,16 @@
     const years = (v.xs[n - 1] - v.xs[0]) / (365.25 * DAY);
     const from = F.dayLong.format(v.xs[0]);
     const dir = (x) => (x > 0 ? 'up' : x < 0 ? 'down' : '');
-    E.stats.append(
+    putTiles([
       tile(t('{a} change', { a: A }), fmtPct(pa, 2), `${fmtSym(S.sym, v.ys[0])} → ${fmtSym(S.sym, v.ys[n - 1])}`, dir(pa)),
       tile(t('{a} change', { a: B }), fmtPct(pb, 2), `${fmtSym(S.cmp, v.ys2[0])} → ${fmtSym(S.cmp, v.ys2[n - 1])}`, dir(pb)),
       tile(t('Gap'), t('{n} pts', { n: fmtDelta(gap, 1) }), t('{name} ahead since {date}', { name: gap >= 0 ? A : B, date: from })),
       tile(t('Correlation'), nf(2).format(rho).replace('-', MIN), t('daily returns, {n} days', { n: nf(0).format(n - 1) })),
-      tile(t('{a} max drawdown', { a: A }), fmtPct(maxDrawdown(v.ys), 1), t('peak to trough in range')),
-      tile(t('{a} max drawdown', { a: B }), fmtPct(maxDrawdown(v.ys2), 1), t('peak to trough in range')),
+      tile(t('{a} biggest fall', { a: A }), fmtPct(maxDrawdown(v.ys), 1), t('peak to trough in range')),
+      tile(t('{a} biggest fall', { a: B }), fmtPct(maxDrawdown(v.ys2), 1), t('peak to trough in range')),
       tile(t('{a} volatility', { a: A }), `${nf(1).format(logReturnStats(v.ys))}${PC}`, t('annualized, daily returns')),
       tile(t('{a} volatility', { a: B }), `${nf(1).format(logReturnStats(v.ys2))}${PC}`, years < 1 ? t('annualized, daily returns') : t('over {n} years', { n: nf(years >= 10 ? 0 : 1).format(years) })),
-    );
+    ]);
   }
 
   function renderLegend() {
@@ -1112,6 +1126,8 @@
   function renderStats() {
     const v = S.view;
     E.stats.replaceChildren();
+    E.statsMore.replaceChildren();
+    E.summary.textContent = '';
     if (!v) return;
     if (v.ys2) return renderCompareStats(v);
     const n = v.xs.length;
@@ -1129,7 +1145,7 @@
     tiles.push(tile(t('Change'), fmtPct(pct, 2), v.baseLabel ? t('{n} pts vs {base}', { n: dChg, base: v.baseLabel.toLowerCase() }) : t('{n} pts over the range', { n: dChg }), dir));
     tiles.push(tile(t('Range high'), fmtSym(S.sym, v.ys[hi]), when(hi)));
     tiles.push(tile(t('Range low'), fmtSym(S.sym, v.ys[lo]), when(lo)));
-    tiles.push(tile(t('Max drawdown'), v.dd[trough] === 0 ? `${nf(1).format(0)}${PC}` : fmtPct(v.dd[trough], 1), v.dd[trough] === 0 ? t('No decline from a peak') : `${when(peakI)} → ${when(trough)}`));
+    tiles.push(tile(t('Biggest fall'), v.dd[trough] === 0 ? `${nf(1).format(0)}${PC}` : fmtPct(v.dd[trough], 1), v.dd[trough] === 0 ? t('No decline from a peak') : `${when(peakI)} → ${when(trough)}`));
 
     // annualised return + volatility need daily data over a meaningful span
     const years = (v.xs[n - 1] - v.xs[0]) / (365.25 * DAY);
@@ -1158,7 +1174,8 @@
       for (let i = from; i < m; i++) { if (a.ys[i] > h52) h52 = a.ys[i]; if (a.ys[i] < l52) l52 = a.ys[i]; }
       tiles.push(tile(t('52-week range'), `${nf(0).format(l52)} – ${nf(0).format(h52)}`, t('{p} of the way up', { p: `${nf(0).format(((a.ys[m - 1] - l52) / (h52 - l52 || 1)) * 100)}${PC}` }), '', (a.ys[m - 1] - l52) / (h52 - l52 || 1)));
     }
-    E.stats.append(...tiles);
+    putTiles(tiles);
+    renderSummary(v, pct, v.dd[trough]);
   }
 
   /* ---------- table twin ---------- */
