@@ -477,6 +477,12 @@ html.router[data-view='reading'] #reading, html.router[data-view='contact'] #con
 .pf-foot .link-arrow { font-size: .92rem; color: var(--ink); }
 @media (max-width: 880px) { .pf-grid { grid-template-columns: 1fr; } }
 
+/* employer chips: a name plate on each job, until the logos arrive */
+.employer { display: inline-flex; align-items: center; min-height: 2.2rem; padding: .35rem .85rem; margin-bottom: .9rem; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--surface); font: 600 .86rem/1 var(--sans); letter-spacing: .01em; color: var(--ink); }
+.tile-chips { display: flex; flex-wrap: wrap; gap: .45rem; max-width: none; }
+.tile-chips span { display: inline-flex; align-items: center; padding: .3rem .7rem; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--bg); font: 600 .78rem/1 var(--sans); color: var(--ink); }
+.tile:hover .tile-chips span, .tile:focus-visible .tile-chips span { border-color: var(--ink-3); }
+
 /* ---------- reading ---------- */
 .read-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; }
 .read-head .display { margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
