@@ -37,7 +37,8 @@ import { pathToFileURL } from 'node:url';
 const BASE = (process.env.MARKET_API_BASE || 'https://api.massive.com').replace(/\/+$/, '');
 const FRED_BASE = (process.env.FRED_API_BASE || 'https://api.stlouisfed.org').replace(/\/+$/, '');
 const SOURCE = 'massive+fred';
-const START_DAYS = 70; // first fetch of a series that has nothing stored yet
+const START_DAYS = 70; // first fetch of a series that is only used for its quote and sparkline
+const FIRST_HISTORY_DAYS = 700; // first fetch of a series that has no stored history: about two years, what Massive's free plan keeps
 const OVERLAP_DAYS = 10; // re-read this many days before the last stored close
 const MAX_JUMP = 0.35; // largest believable overnight change of a close
 const STALE_AFTER_DAYS = 6; // S&P 500 data older than this is a problem, not a long weekend
@@ -253,7 +254,7 @@ export async function run(outDir, log = console.log, env = process.env, now = ne
     if (def.src !== 'fred' && massiveCalls++) await sleep(tuning.paceMs); // Massive's free plan allows 5 requests a minute; FRED allows 120
     const prev = def.noHistory ? null : def.id === 'spx' ? (prevHist ? { d: prevHist.d, c: prevHist.c } : null) : await readJson(join(outDir, histFile(def))).then((j) => (j ? { d: j.d, c: j.c } : null));
     const lastDay = prev?.d?.length ? prev.d[prev.d.length - 1] : null;
-    const from = dayToIso(lastDay != null ? lastDay - OVERLAP_DAYS : todayDay - START_DAYS);
+    const from = dayToIso(lastDay != null ? lastDay - OVERLAP_DAYS : todayDay - (def.noHistory ? START_DAYS : FIRST_HISTORY_DAYS));
     try {
       const fresh = await getDaily(def, from, today, env);
       // free plans serve end-of-day data: never trust a bar for a session that has not finished
