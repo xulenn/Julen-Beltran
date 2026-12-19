@@ -14,7 +14,7 @@
     })();
   </script>
   <title translate="no">Julen Beltran — Finance &amp; Business Management</title>
-  <meta name="description" content="Julen Beltran — Business Management student (UPV/EHU) focused on finance. Exchange year at Columbus State, internship at Kutxabank, a simulated portfolio that beat the S&amp;P 500, and a live S&amp;P 500 chart built by hand." />
+  <meta name="description" content="Julen Beltran — Business Management student (UPV/EHU) focused on finance. Exchange year at Columbus State, internship at Kutxabank, a simulated portfolio that beat the S&amp;P 500, and an S&amp;P 500 chart that updates every day, built by hand." />
   <link rel="canonical" href="https://xulenn.github.io/Julen-Beltran/" />
   <link rel="alternate" hreflang="en" href="https://xulenn.github.io/Julen-Beltran/" />
   <link rel="alternate" hreflang="es" href="https://xulenn.github.io/Julen-Beltran/es/" />
@@ -28,7 +28,7 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="es_ES" />
   <meta property="og:title" content="Julen Beltran — Finance &amp; Business Management" />
-  <meta property="og:description" content="Finance student, banking intern, portfolio manager (simulated) — and a live S&amp;P 500 chart built from scratch." />
+  <meta property="og:description" content="Finance student, banking intern, portfolio manager (simulated) — and an S&amp;P 500 chart that updates every day, built from scratch." />
   <meta property="og:url" content="https://xulenn.github.io/Julen-Beltran/" />
   <meta property="og:image" content="https://xulenn.github.io/Julen-Beltran/assets/img/og.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -143,7 +143,7 @@
         </h1>
         <p class="hero-lede">I&nbsp;am Julen. I&nbsp;work hard, I&nbsp;stay disciplined, and I'm curious. I&nbsp;love finance, sport and a good conversation. Come in and look around.</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#markets"><span>Explore the live chart</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-down"/></svg></a>
+          <a class="btn btn-primary" href="#markets"><span>Explore the chart</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-down"/></svg></a>
           <a class="btn btn-ghost" href="assets/docs/Julen_Beltran_CV_EN.pdf" download><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span>CV (English)</span></a>
           <a class="btn btn-quiet" href="assets/docs/Julen_Beltran_CV_ES.pdf" download lang="es" hreflang="es">CV (Español)</a>
         </div>
@@ -161,7 +161,7 @@
           <strong>3.9<small>+/4</small></strong>
           <span>President's List · Columbus State</span>
         </div>
-        <a class="mini-market" id="mini-market" href="#markets" title="Jump to the live chart" hidden>
+        <a class="mini-market" id="mini-market" href="#markets" title="Jump to the chart" hidden>
           <span class="mm-name">S&amp;P 500</span>
           <span class="mm-price" data-mm-price>—</span>
           <span class="mm-delta" data-mm-delta></span>
@@ -173,7 +173,7 @@
   </section>
 
   <!-- TICKER -->
-  <div class="ticker home" id="ticker" role="region" aria-label="Market ticker, delayed quotes" hidden>
+  <div class="ticker home" id="ticker" role="region" aria-label="Market ticker, end-of-day prices" hidden>
     <div class="ticker-track" id="ticker-track"></div>
   </div>
 
@@ -186,7 +186,7 @@
         <li><a class="tile" href="#education"><span class="tile-name">Studies</span><span class="tile-sub">UPV/EHU and Columbus State University</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#about"><span class="tile-name">About me</span><span class="tile-sub">Who I am and how I work</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#portfolio"><span class="tile-name">Portfolio</span><span class="tile-sub">A $100,000 simulated portfolio that beat the market</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
-        <li><a class="tile" href="#markets"><span class="tile-name">Markets</span><span class="tile-sub">The live S&amp;P&nbsp;500 and a what-if investing calculator</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
+        <li><a class="tile" href="#markets"><span class="tile-name">Markets</span><span class="tile-sub">The S&amp;P&nbsp;500, updated every day, and a what-if investing calculator</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#reading"><span class="tile-name">Reading</span><span class="tile-sub">Books that shaped how I think, with my notes</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#contact"><span class="tile-name">Contact</span><span class="tile-sub">Email, LinkedIn and my CV</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
       </ul>
@@ -448,8 +448,8 @@
       <h1 class="sr-only">Julen Beltran — Markets</h1>
       <p class="kicker reveal"><a class="crumb" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>Index</a><span>Markets</span></p>
       <div class="markets-head">
-        <h2 class="display reveal" id="markets-title">The S&amp;P&nbsp;500, <em>live</em>.</h2>
-        <p class="markets-sub reveal">Prices refresh while Wall Street is open (about 15 minutes behind). Pick a period, move over the chart to read any day, or try the calculator further down.</p>
+        <h2 class="display reveal" id="markets-title">The S&amp;P&nbsp;500, <em>every day</em>.</h2>
+        <p class="markets-sub reveal">Prices update automatically after every US trading day. Pick a period, move over the chart to read any day, or try the calculator further down.</p>
       </div>
 
       <div class="mk" id="mk" data-state="loading">
@@ -509,7 +509,7 @@
           <summary>More numbers</summary>
           <dl class="mk-stats" id="mk-stats-more"></dl>
         </details>
-        <noscript><p class="mk-noscript">The live chart needs JavaScript. The S&amp;P 500 is the benchmark index of 500 large US companies.</p></noscript>
+        <noscript><p class="mk-noscript">The chart needs JavaScript. The S&amp;P 500 is the benchmark index of 500 large US companies.</p></noscript>
       </div>
 
       <div class="calc reveal" id="calc" hidden>
@@ -530,7 +530,7 @@
         <div class="calc-chart"><canvas id="calc-canvas" role="img" aria-label="Growth of the investment over time"></canvas></div>
       </div>
 
-      <p class="disclaimer">Market data comes from Cboe's delayed quotes through a scheduled job (about every 10 minutes while US markets are open) and may be delayed ~15 minutes, incomplete or wrong. It's here for fun and learning — it is not investment advice.</p>
+      <p class="disclaimer">Market data are end-of-day closing prices from the Massive market-data API, refreshed automatically once each US trading day by a scheduled job. They can be a day behind, incomplete or wrong. It's here for fun and learning — it is not investment advice.</p>
     </div>
     <div class="wrap">
       <nav class="view-foot" aria-label="Continue"><a class="crumb" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>Index</a><a class="next" href="#reading">Next: Reading<svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></nav>

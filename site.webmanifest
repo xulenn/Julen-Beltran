@@ -1,7 +1,7 @@
 {
   "name": "Julen Beltran — Finance & Business Management",
   "short_name": "Julen Beltran",
-  "description": "Business Management student focused on finance, with a live S&P 500 chart and a what-if investing calculator built by hand.",
+  "description": "Business Management student focused on finance, with an S&P 500 chart that updates every day and a what-if investing calculator built by hand.",
   "start_url": "./",
   "scope": "./",
   "display": "browser",

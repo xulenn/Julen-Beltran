@@ -70,6 +70,7 @@
     'Market closed': 'Mercado cerrado',
     'Close of {date}': 'Cierre del {date}',
     'delayed ~15 min': 'con ~15 min de retraso',
+    'End-of-day prices': 'Precios de cierre',
     'end-of-day data': 'datos de cierre diario',
     'refreshed {ago}': 'actualizado {ago}',
     'SAMPLE DATA — not real prices': 'DATOS DE EJEMPLO — no son precios reales',

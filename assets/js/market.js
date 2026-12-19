@@ -203,7 +203,8 @@
     }
     if (price == null) return;
     E.price.textContent = fmtSym(S.sym, price);
-    const open = isOpenNow(q);
+    const eod = S.live?.delay === 'eod'; // daily-close feed: no intraday quote, so never "open" or "15 min delayed"
+    const open = !eod && isOpenNow(q);
     const dir = change > 0 ? 'up' : change < 0 ? 'down' : '';
     E.delta.replaceChildren();
     const main = document.createElement('span');
@@ -216,15 +217,15 @@
 
     E.state.hidden = false;
     E.state.classList.toggle('open', open);
-    E.state.textContent = S.synthetic ? t('Sample data') : open ? t('Market open') : t('Market closed');
+    E.state.textContent = S.synthetic ? t('Sample data') : eod ? t('End-of-day prices') : open ? t('Market open') : t('Market closed');
 
     const parts = [];
-    parts.push(q ? `${F.etStamp.format(when)} ET` : t('Close of {date}', { date: F.dayLong.format(when) }));
-    parts.push(q ? t('delayed ~15 min') : t('end-of-day data'));
+    parts.push(q && !eod ? `${F.etStamp.format(when)} ET` : t('Close of {date}', { date: F.dayLong.format(when) }));
+    parts.push(q && !eod ? t('delayed ~15 min') : t('end-of-day data'));
     if (S.live?.generated) parts.push(t('refreshed {ago}', { ago: ago(Date.parse(S.live.generated)) }));
     if (S.synthetic) parts.push(t('SAMPLE DATA — not real prices'));
     const ageDays = (Date.now() - when) / DAY;
-    if (!S.synthetic && !open && ageDays > 4) parts.push(t('⚠ last data is {n} days old', { n: Math.round(ageDays) }));
+    if (!S.synthetic && !open && ageDays > (eod ? 5 : 4)) parts.push(t('⚠ last data is {n} days old', { n: Math.round(ageDays) }));
     E.asof.textContent = parts.join(' · ');
 
     renderMini(spxQuote());
