@@ -176,6 +176,10 @@ test('run(): first run builds every file; each key goes only to its own provider
     const massiveCalls = handler.seen.filter((x) => x.url.startsWith('https://api.massive.com/'));
     assert.equal(fredCalls.length + massiveCalls.length, SYMBOLS.length, 'one request per asset, nothing sent anywhere else');
     assert.deepEqual(fredCalls.map((x) => new URL(x.url).searchParams.get('series_id')).sort(), ['DJIA', 'SP500', 'VIXCLS']);
+    const iwm = massiveCalls.find((x) => x.url.includes('/IWM/'));
+    assert.ok(iwm && dayOf(NOW.toISOString().slice(0, 10)) - dayOf(/range\/1\/day\/(\d{4}-\d{2}-\d{2})/.exec(iwm.url)[1]) >= 600, 'a new asset starts with about two years of history');
+    const ndxCall = massiveCalls.find((x) => x.url.includes('/I:NDX/'));
+    assert.ok(dayOf(NOW.toISOString().slice(0, 10)) - dayOf(/range\/1\/day\/(\d{4}-\d{2}-\d{2})/.exec(ndxCall.url)[1]) < 100, 'the Nasdaq-100 only needs a sparkline');
     for (const { url, init } of massiveCalls) {
       assert.ok(!url.includes('test-key-123') && !url.includes('fred-key-456'), 'no key in a Massive URL');
       assert.equal(init.headers.authorization, 'Bearer test-key-123');
