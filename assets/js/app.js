@@ -75,18 +75,35 @@
   document.addEventListener('click', (e) => { if (!nav.contains(e.target)) setMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
+  /* ---------- pages: the home index and one view per section (hash routing) ---------- */
+  // The early script in <head> already set data-view on <html>, so the right page shows from the first paint.
+  const VIEWS = ['experience', 'education', 'about', 'portfolio', 'markets', 'reading', 'contact'];
   const navLinks = new Map($$('.nav-links a').map((a) => [a.getAttribute('href').slice(1), a]));
-  if ('IntersectionObserver' in window) {
-    const spy = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        navLinks.forEach((a) => { a.classList.remove('is-active'); a.removeAttribute('aria-current'); });
-        const a = navLinks.get(en.target.id);
-        if (a) { a.classList.add('is-active'); a.setAttribute('aria-current', 'true'); }
-      });
-    }, { rootMargin: '-40% 0px -55% 0px' });
-    $$('main > section[id]').forEach((s) => spy.observe(s));
+  const baseTitle = document.title;
+  const here = () => root.getAttribute('data-view') || 'home';
+  function route(first) {
+    let h = '';
+    try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* malformed hash: treat as home */ }
+    if (h === 'lab') h = 'markets'; // the Risk lab was removed; old links land on the markets page
+    const known = VIEWS.includes(h);
+    if (!known && h && h !== 'top' && h !== 'index') return; // some other anchor (skip link, ...): stay where we are
+    const view = known ? h : 'home';
+    const changed = view !== here();
+    root.setAttribute('data-view', view);
+    navLinks.forEach((a, id) => { a.classList.toggle('is-active', id === view); if (id === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const name = view === 'home' ? '' : (navLinks.get(view)?.textContent || '');
+    document.title = name ? name + ' \u2014 Julen Beltran' : baseTitle;
+    if (view === 'home') {
+      if (h === 'index') requestAnimationFrame(() => $('#index').scrollIntoView({ behavior: reduced || first ? 'auto' : 'smooth', block: 'start' }));
+      else if (changed || h === 'top') scrollTo({ top: 0, behavior: 'auto' });
+    } else if (changed) {
+      scrollTo({ top: 0, behavior: 'auto' });
+      if (!first) { const hd = $('#' + view + ' h2'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({ preventScroll: true }); } } // keyboard and screen-reader users land on the new page
+    }
+    setMenu(false);
   }
+  addEventListener('hashchange', () => route(false));
+  route(true);
 
   /* ---------- reveal on scroll ---------- */
   const revealEls = $$('.reveal');
@@ -264,12 +281,7 @@
   const cin = $('#cmdk-input');
   const clist = $('#cmdk-list');
 
-  const goTo = (id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    history.replaceState(null, '', `#${id}`);
-  };
+  const goTo = (id) => { location.hash = id; };
   const download = (href) => {
     const a = document.createElement('a');
     a.href = href;
@@ -280,9 +292,10 @@
   };
   const open = (href) => window.open(href, '_blank', 'noopener');
 
-  const SECTIONS = [['about', t('About')], ['markets', t('Live S&P 500')], ['lab', t('Risk lab')], ['education', t('Education')], ['experience', t('Experience')],
-    ['portfolio', t('Portfolio case study')], ['projects', t('Projects & toolkit')], ['reading', t('Reading list')], ['contact', t('Contact')]];
+  const SECTIONS = [['experience', t('Career')], ['education', t('Studies')], ['about', t('About me')], ['portfolio', t('Portfolio')],
+    ['markets', t('Markets')], ['reading', t('Reading')], ['contact', t('Contact')]];
   const items = [
+    { label: t('Go to the index'), hint: t('Section'), icon: 'i-arrow-down', kw: 'index home ' + t('section'), run: () => goTo('top') },
     ...SECTIONS.map(([id, name]) => ({ label: t('Go to {name}', { name }), hint: t('Section'), icon: 'i-arrow-down', kw: `${id} section ${t('section')}`, run: () => goTo(id) })),
     { label: t('Download CV (English)'), hint: t('File'), icon: 'i-download', kw: t('resume cv english pdf'), run: () => download(`${ROOT}assets/docs/Julen_Beltran_CV_EN.pdf`) },
     { label: t('Descargar CV (Español)'), hint: t('File'), icon: 'i-download', kw: t('resume cv spanish espanol pdf'), run: () => download(`${ROOT}assets/docs/Julen_Beltran_CV_ES.pdf`) },
