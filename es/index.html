@@ -38,7 +38,7 @@
     (function () {
       var d = document.documentElement;
       d.classList.add('js', 'router');
-      var views = ['about', 'experience', 'education', 'portfolio', 'projects', 'markets', 'reading', 'contact'];
+      var views = ['about', 'experience', 'education', 'portfolio', 'markets', 'reading', 'contact'];
       var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
       if (h === 'lab') h = 'markets';
       d.setAttribute('data-view', views.indexOf(h) > -1 ? h : 'home');
@@ -97,7 +97,6 @@
       <li><a href="#education">Formación</a></li>
       <li><a href="#about">Sobre mí</a></li>
       <li><a href="#portfolio">Cartera</a></li>
-      <li><a href="#projects">Proyectos</a></li>
       <li><a href="#markets">Mercados</a></li>
       <li><a href="#reading">Lecturas</a></li>
       <li><a href="#contact">Contacto</a></li>
@@ -173,11 +172,10 @@
     <div class="wrap">
       <h2 class="hub-title" id="hub-title">¿Por dónde quieres <em>empezar</em>?</h2>
       <ul class="hub-grid">
-        <li><a class="tile" href="#experience"><span class="tile-name">Experiencia</span><span class="tile-sub">Experiencia en finanzas, banca y ventas</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
+        <li class="hub-wide"><a class="tile" href="#experience"><span class="tile-name">Experiencia</span><span class="tile-sub">SUEZ, Kutxabank, Lipton y Eroski</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#education"><span class="tile-name">Formación</span><span class="tile-sub">UPV/EHU y Columbus State University</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#about"><span class="tile-name">Sobre mí</span><span class="tile-sub">Quién soy y cómo trabajo</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#portfolio"><span class="tile-name">Cartera</span><span class="tile-sub">Una cartera simulada de 100.000 $ que batió al mercado</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
-        <li><a class="tile" href="#projects"><span class="tile-name">Proyectos</span><span class="tile-sub">Aprendizaje automático, análisis de empresas y esta web</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#markets"><span class="tile-name">Mercados</span><span class="tile-sub">El S&amp;P&nbsp;500 en directo y una calculadora de inversión</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#reading"><span class="tile-name">Lecturas</span><span class="tile-sub">Libros que han moldeado mi forma de pensar, con mis notas</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#contact"><span class="tile-name">Contacto</span><span class="tile-sub">Correo, LinkedIn y mi CV</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
@@ -198,7 +196,7 @@
             <p class="tl-role">Finanzas y contabilidad</p>
           </div>
           <div class="tl-body">
-            <h3>Smart Environmental Solutions <span>· Bilbao</span></h3>
+            <h3>SUEZ Smart Environmental Solutions <span>· Bilbao</span></h3>
             <ul class="arrows">
               <li>Trabajo en el <strong>departamento de finanzas y contabilidad</strong> de una <strong>multinacional francesa</strong>, en su oficina de Bilbao.</li>
               <li>Colaboro directamente con el <strong>controller</strong>, el <strong>contable</strong>, la persona responsable del <strong>control interno</strong> y el <strong>tesorero</strong>.</li>
@@ -224,7 +222,7 @@
             <p class="tl-role">Ventas</p>
           </div>
           <div class="tl-body">
-            <h3>Experiencia en ventas</h3>
+            <h3>Experiencia en ventas <span>· Lipton</span></h3>
             <div class="funnel" role="img" aria-label="Embudo de ventas: 597 personas abordadas, 214 probaron el producto, 18 compraron">
               <div class="fn"><b>597</b><i style="--w:100%"></i><span>abordadas</span></div>
               <div class="fn"><b>214</b><i style="--w:35.8%"></i><span>lo probaron · 35,8 %</span></div>
@@ -244,7 +242,7 @@
             <p class="tl-role">Logística</p>
           </div>
           <div class="tl-body">
-            <h3>Experiencia en almacén</h3>
+            <h3>Experiencia en almacén <span>· Eroski</span></h3>
             <ul class="arrows">
               <li>Cultivé la <strong>disciplina</strong> y una sólida ética de trabajo en un entorno estructurado y de ritmo rápido.</li>
               <li>Mejoré la <strong>gestión del tiempo</strong>, la atención al detalle y la responsabilidad personal.</li>
@@ -328,7 +326,7 @@
           <dl class="facts reveal">
             <div><dt>Estudios</dt><dd>Grado en Gestión de Negocios, UPV/EHU · 2023–2027</dd></div>
             <div><dt>En el extranjero</dt><dd>Columbus State University, Georgia · 2025–2026</dd></div>
-            <div><dt>Trabajo</dt><dd>Smart Environmental Solutions, Bilbao · Finanzas y contabilidad</dd></div>
+            <div><dt>Trabajo</dt><dd>SUEZ Smart Environmental Solutions, Bilbao · Finanzas y contabilidad</dd></div>
             <div><dt>Banca</dt><dd>Kutxabank, Durango · jun–ago 2026</dd></div>
             <div><dt>Idiomas</dt><dd>Euskera, español · inglés C2 · francés B1</dd></div>
           </dl>
@@ -423,54 +421,6 @@
           <li><strong>La concentración y las opciones cortan en ambos sentidos.</strong> La mejor operación fue una put comprada sobre XOM (+158,8 %); las peores, dos calls compradas que perdieron un 99 % y un 82 %. Tres posiciones en acciones, un 88 % en financieras: aceptable en una simulación, y una buena lección sobre el tamaño de las posiciones.</li>
         </ul>
         <p class="pf-foot"><a class="link-arrow" href="../assets/docs/JP_Beltran_Portfolio_Summary.pdf" target="_blank" rel="noopener">Leer el informe completo de la cartera (PDF, en inglés) <svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a><span>Cartera simulada: sin dinero real. Los resultados pasados no predicen los futuros.</span></p>
-      </div>
-    </div>
-    <div class="wrap">
-      <nav class="view-foot" aria-label="Continuar"><a class="crumb" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>Índice</a><a class="next" href="#projects">Siguiente: Proyectos<svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></nav>
-    </div>
-  </section>
-
-  <!-- PROJECTS & TOOLKIT -->
-  <section class="section view" id="projects" aria-labelledby="proj-title">
-    <div class="wrap">
-      <h1 class="sr-only">Julen Beltran — Proyectos</h1>
-      <p class="kicker reveal"><a class="crumb" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>Índice</a><span>Proyectos</span></p>
-      <h2 class="display sm reveal" id="proj-title">Lo que estoy <em>construyendo</em> y aprendiendo.</h2>
-      <div class="proj-grid">
-        <article class="card spot reveal">
-          <p class="num">01</p>
-          <h3>Aprendizaje automático desde cero</h3>
-          <p>Cursando la <strong>especialización de Andrew Ng</strong> para tener una base sólida en aprendizaje automático, con el objetivo claro de aplicar estas herramientas al <strong>análisis financiero y de inversiones</strong>.</p>
-        </article>
-        <article class="card spot reveal">
-          <p class="num">02</p>
-          <h3>Análisis de empresas con el 10-K</h3>
-          <p>Aplicando las finanzas académicas a casos reales: leyendo <strong>informes anuales</strong>, calculando <strong>ratios clave</strong> y practicando el tipo de análisis que se usa en el <strong>análisis de renta variable</strong>.</p>
-        </article>
-        <article class="card spot reveal">
-          <p class="num">03</p>
-          <h3>Esta web</h3>
-          <p>HTML, CSS y JavaScript escritos a mano, sin frameworks. Una <strong>GitHub Action</strong> programada guarda los datos del S&amp;P 500 en un archivo JSON, y un <strong>gráfico en canvas</strong> que escribí yo lo dibuja con rangos, caídas desde máximos y escala logarítmica.</p>
-          <p class="proj-tag"><a href="https://github.com/xulenn/Julen-Beltran" target="_blank" rel="noopener">Ver el código <svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></p>
-        </article>
-      </div>
-
-      <div class="toolkit reveal">
-        <div>
-          <h3>Herramientas</h3>
-          <ul class="chips">
-            <li>Excel</li><li>Aprendizaje automático (certificado)</li><li>Análisis de estados financieros</li><li>Resolución de problemas</li><li>Trabajo en equipo</li><li>Resiliencia</li><li>Disciplina</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Idiomas</h3>
-          <ul class="langs">
-            <li><span>Euskera</span><em>Nativo</em><i class="lv" style="--l:6" aria-hidden="true"></i></li>
-            <li><span>Español</span><em>Nativo</em><i class="lv" style="--l:6" aria-hidden="true"></i></li>
-            <li><span>Inglés</span><em>C2 · Cambridge</em><i class="lv" style="--l:6" aria-hidden="true"></i></li>
-            <li><span>Francés</span><em>B1 · DELF/DALF</em><i class="lv" style="--l:3" aria-hidden="true"></i></li>
-          </ul>
-        </div>
       </div>
     </div>
     <div class="wrap">

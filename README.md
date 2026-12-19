@@ -52,8 +52,8 @@ Things worth knowing:
 
 ## How the site is organised
 
-The home page is the hero, the market ticker and an **index** of eight tiles. Each tile opens one page of the site
-(Career, Studies, About me, Portfolio, Projects, Markets, Reading, Contact) instead of one long scroll. It is still a single
+The home page is the hero, the market ticker and an **index** of seven tiles. Each tile opens one page of the site
+(Career, Studies, About me, Portfolio, Markets, Reading, Contact) instead of one long scroll. It is still a single
 HTML file per language: the pages are the `<section class="view">` blocks, and `app.js` shows one at a time from the URL
 hash (`#experience`, `#markets`, ...), so links, the back button and the ⌘K menu all work, and the browser tab title follows
 the page. A tiny script in `<head>` picks the right page before the first paint. Without JavaScript everything is simply

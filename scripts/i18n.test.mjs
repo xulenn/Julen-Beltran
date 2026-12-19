@@ -148,7 +148,7 @@ test('the first-visit redirect only lives on the English page and respects a sav
 test('the index, the menu and the pages agree, in both languages', () => {
   const app = read('assets/js/app.js');
   const appViews = [...app.match(/const VIEWS = \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
-  assert.equal(appViews.length, 8);
+  assert.equal(appViews.length, 7);
   for (const [name, html] of [['en', EN_HTML], ['es', ES_HTML]]) {
     const tiles = [...html.matchAll(/<a class="tile" href="#(\w+)">/g)].map((m) => m[1]);
     const nav = [...html.matchAll(/<li><a href="#(\w+)">/g)].map((m) => m[1]);
@@ -158,7 +158,7 @@ test('the index, the menu and the pages agree, in both languages', () => {
     assert.deepEqual(nav, appViews, `${name}: menu order`);
     assert.deepEqual([...views].sort(), [...appViews].sort(), `${name}: every tile has a page`);
     assert.deepEqual([...early].sort(), [...appViews].sort(), `${name}: the early <head> script knows the same pages`);
-    assert.equal((html.match(/<h1 class="sr-only">/g) || []).length, 8, `${name}: each page has a top-level heading`);
+    assert.equal((html.match(/<h1 class="sr-only">/g) || []).length, 7, `${name}: each page has a top-level heading`);
     assert.ok(!/id="lab"|risk-math|lab\.js/.test(html), `${name}: the Risk lab is gone`);
     // every page is reachable "next" in order, ending at contact
     const nexts = [...html.matchAll(/class="next" href="#(\w+)"/g)].map((m) => m[1]);

@@ -48,7 +48,7 @@
     (function () {
       var d = document.documentElement;
       d.classList.add('js', 'router');
-      var views = ['about', 'experience', 'education', 'portfolio', 'projects', 'markets', 'reading', 'contact'];
+      var views = ['about', 'experience', 'education', 'portfolio', 'markets', 'reading', 'contact'];
       var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
       if (h === 'lab') h = 'markets';
       d.setAttribute('data-view', views.indexOf(h) > -1 ? h : 'home');
@@ -107,7 +107,6 @@
       <li><a href="#education">Studies</a></li>
       <li><a href="#about">About me</a></li>
       <li><a href="#portfolio">Portfolio</a></li>
-      <li><a href="#projects">Projects</a></li>
       <li><a href="#markets">Markets</a></li>
       <li><a href="#reading">Reading</a></li>
       <li><a href="#contact">Contact</a></li>
@@ -183,11 +182,10 @@
     <div class="wrap">
       <h2 class="hub-title" id="hub-title">Where would you like to <em>start</em>?</h2>
       <ul class="hub-grid">
-        <li><a class="tile" href="#experience"><span class="tile-name">Career</span><span class="tile-sub">Finance, banking and sales experience</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
+        <li class="hub-wide"><a class="tile" href="#experience"><span class="tile-name">Career</span><span class="tile-sub">SUEZ, Kutxabank, Lipton and Eroski</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#education"><span class="tile-name">Studies</span><span class="tile-sub">UPV/EHU and Columbus State University</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#about"><span class="tile-name">About me</span><span class="tile-sub">Who I am and how I work</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#portfolio"><span class="tile-name">Portfolio</span><span class="tile-sub">A $100,000 simulated portfolio that beat the market</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
-        <li><a class="tile" href="#projects"><span class="tile-name">Projects</span><span class="tile-sub">Machine learning, company analysis and this website</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#markets"><span class="tile-name">Markets</span><span class="tile-sub">The live S&amp;P&nbsp;500 and a what-if investing calculator</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#reading"><span class="tile-name">Reading</span><span class="tile-sub">Books that shaped how I think, with my notes</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
         <li><a class="tile" href="#contact"><span class="tile-name">Contact</span><span class="tile-sub">Email, LinkedIn and my CV</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></li>
@@ -208,7 +206,7 @@
             <p class="tl-role">Finance &amp; Accounting</p>
           </div>
           <div class="tl-body">
-            <h3>Smart Environmental Solutions <span>· Bilbao</span></h3>
+            <h3>SUEZ Smart Environmental Solutions <span>· Bilbao</span></h3>
             <ul class="arrows">
               <li>Working in the <strong>finance and accounting department</strong> of a <strong>French multinational</strong>, at its Bilbao office.</li>
               <li>Working directly with the <strong>controller</strong>, the <strong>accountant</strong>, the person in charge of <strong>internal controls</strong> and the <strong>treasurer</strong>.</li>
@@ -234,7 +232,7 @@
             <p class="tl-role">Sales</p>
           </div>
           <div class="tl-body">
-            <h3>Sales Experience</h3>
+            <h3>Sales Experience <span>· Lipton</span></h3>
             <div class="funnel" role="img" aria-label="Sales funnel: 597 people approached, 214 tried the product, 18 bought">
               <div class="fn"><b>597</b><i style="--w:100%"></i><span>approached</span></div>
               <div class="fn"><b>214</b><i style="--w:35.8%"></i><span>tried it · 35.8%</span></div>
@@ -254,7 +252,7 @@
             <p class="tl-role">Logistics</p>
           </div>
           <div class="tl-body">
-            <h3>Warehouse Experience</h3>
+            <h3>Warehouse Experience <span>· Eroski</span></h3>
             <ul class="arrows">
               <li>Cultivated <strong>discipline</strong> and a strong work ethic in a structured, fast-paced setting.</li>
               <li>Improved <strong>time management</strong>, attention to detail and personal accountability.</li>
@@ -338,7 +336,7 @@
           <dl class="facts reveal">
             <div><dt>Studying</dt><dd>BA Business Management, UPV/EHU · 2023–2027</dd></div>
             <div><dt>Abroad</dt><dd>Columbus State University, Georgia · 2025–2026</dd></div>
-            <div><dt>Working</dt><dd>Smart Environmental Solutions, Bilbao · Finance &amp; Accounting</dd></div>
+            <div><dt>Working</dt><dd>SUEZ Smart Environmental Solutions, Bilbao · Finance &amp; Accounting</dd></div>
             <div><dt>Banking</dt><dd>Kutxabank, Durango · Jun–Aug 2026</dd></div>
             <div><dt>Languages</dt><dd>Basque, Spanish · English C2 · French B1</dd></div>
           </dl>
@@ -433,54 +431,6 @@
           <li><strong>Concentration and options cut both ways.</strong> The best trade was a long XOM put (+158.8%); the worst were two long calls that lost 99% and 82%. Three equity holdings, 88% in financials — fine for a simulation, and a good lesson in position sizing.</li>
         </ul>
         <p class="pf-foot"><a class="link-arrow" href="assets/docs/JP_Beltran_Portfolio_Summary.pdf" target="_blank" rel="noopener">Read the full portfolio report (PDF) <svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a><span>Simulated portfolio — no real money. Past results don't predict future ones.</span></p>
-      </div>
-    </div>
-    <div class="wrap">
-      <nav class="view-foot" aria-label="Continue"><a class="crumb" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>Index</a><a class="next" href="#projects">Next: Projects<svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></nav>
-    </div>
-  </section>
-
-  <!-- PROJECTS & TOOLKIT -->
-  <section class="section view" id="projects" aria-labelledby="proj-title">
-    <div class="wrap">
-      <h1 class="sr-only">Julen Beltran — Projects</h1>
-      <p class="kicker reveal"><a class="crumb" href="#top"><svg class="ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>Index</a><span>Projects</span></p>
-      <h2 class="display sm reveal" id="proj-title">What I'm <em>building</em> and learning.</h2>
-      <div class="proj-grid">
-        <article class="card spot reveal">
-          <p class="num">01</p>
-          <h3>Machine Learning from Scratch</h3>
-          <p>Working through <strong>Andrew Ng's specialisation</strong> to build a solid foundation in ML — with a clear focus on applying these tools to <strong>finance and investment analysis</strong>.</p>
-        </article>
-        <article class="card spot reveal">
-          <p class="num">02</p>
-          <h3>10-K Company Analysis</h3>
-          <p>Applying academic finance to real cases — reading <strong>annual reports</strong>, calculating <strong>key ratios</strong>, and practising the kind of analysis used in <strong>equity research</strong>.</p>
-        </article>
-        <article class="card spot reveal">
-          <p class="num">03</p>
-          <h3>This website</h3>
-          <p>Hand-written HTML, CSS and JavaScript — no frameworks. A scheduled <strong>GitHub Action</strong> pulls S&amp;P 500 data into a JSON file, and a <strong>canvas chart</strong> I wrote draws it with ranges, drawdowns and a log scale.</p>
-          <p class="proj-tag"><a href="https://github.com/xulenn/Julen-Beltran" target="_blank" rel="noopener">View the source <svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a></p>
-        </article>
-      </div>
-
-      <div class="toolkit reveal">
-        <div>
-          <h3>Toolkit</h3>
-          <ul class="chips">
-            <li>Excel</li><li>Machine learning (certified)</li><li>Financial statement analysis</li><li>Problem-solving</li><li>Teamwork</li><li>Resilience</li><li>Discipline</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Languages</h3>
-          <ul class="langs">
-            <li><span>Basque</span><em>Native</em><i class="lv" style="--l:6" aria-hidden="true"></i></li>
-            <li><span>Spanish</span><em>Native</em><i class="lv" style="--l:6" aria-hidden="true"></i></li>
-            <li><span>English</span><em>C2 · Cambridge</em><i class="lv" style="--l:6" aria-hidden="true"></i></li>
-            <li><span>French</span><em>B1 · DELF/DALF</em><i class="lv" style="--l:3" aria-hidden="true"></i></li>
-          </ul>
-        </div>
       </div>
     </div>
     <div class="wrap">

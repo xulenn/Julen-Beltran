@@ -77,7 +77,7 @@
 
   /* ---------- pages: the home index and one view per section (hash routing) ---------- */
   // The early script in <head> already set data-view on <html>, so the right page shows from the first paint.
-  const VIEWS = ['experience', 'education', 'about', 'portfolio', 'projects', 'markets', 'reading', 'contact'];
+  const VIEWS = ['experience', 'education', 'about', 'portfolio', 'markets', 'reading', 'contact'];
   const navLinks = new Map($$('.nav-links a').map((a) => [a.getAttribute('href').slice(1), a]));
   const baseTitle = document.title;
   const here = () => root.getAttribute('data-view') || 'home';
@@ -292,7 +292,7 @@
   };
   const open = (href) => window.open(href, '_blank', 'noopener');
 
-  const SECTIONS = [['experience', t('Career')], ['education', t('Studies')], ['about', t('About me')], ['portfolio', t('Portfolio')], ['projects', t('Projects')],
+  const SECTIONS = [['experience', t('Career')], ['education', t('Studies')], ['about', t('About me')], ['portfolio', t('Portfolio')],
     ['markets', t('Markets')], ['reading', t('Reading')], ['contact', t('Contact')]];
   const items = [
     { label: t('Go to the index'), hint: t('Section'), icon: 'i-arrow-down', kw: 'index home ' + t('section'), run: () => goTo('top') },

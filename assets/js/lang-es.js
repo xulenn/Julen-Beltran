@@ -157,7 +157,6 @@
     'Studies': 'Formación',
     'About me': 'Sobre mí',
     'Portfolio': 'Cartera',
-    'Projects': 'Proyectos',
     'Markets': 'Mercados',
     'Reading': 'Lecturas',
     'Go to the index': 'Ir al índice',
