@@ -21,15 +21,19 @@ scripts/                market-data fetcher + translation/structure tests
 .github/workflows/      scheduled data refresh (market-data.yml) and unit tests (tests.yml)
 ```
 
-## How the live S&P 500 data works
+## How the market data works
 
 GitHub Pages is static, so the browser can't call market-data APIs directly (CORS and rate limits).
 Instead:
 
-1. `.github/workflows/market-data.yml` runs every ~10 minutes while US markets are open (and once after the close).
-2. It runs `scripts/market-data.mjs`, which reads Cboe's public delayed-quote JSON and writes
+1. `.github/workflows/market-data.yml` runs once each US trading day, in the evening after the close
+   (plus an early-morning catch-up run), with no manual work.
+2. It runs `scripts/market-data.mjs`, which reads end-of-day daily bars from the Massive (formerly Polygon.io)
+   REST API and appends the days it does not have yet to the stored series. It writes
    `live.json`, `history.json` (S&P 500), `sessions.json` and one `hist-<id>.json` per other asset in the ticker
-   (Dow, Russell 2000, VIX, gold, long Treasuries, bitcoin, eurozone, Spain).
+   (Nasdaq-100 quote, Dow, Russell 2000, VIX, gold, long Treasuries, bitcoin, eurozone, Spain).
+   The API key is the repository secret **`MARKET_API_KEY`** (Settings → Secrets and variables → Actions); it is sent
+   only in an `Authorization` header and never printed. The older history (S&P 500 since 1975) is kept as it is.
 3. The files are force-pushed as a single commit to the **`data`** branch, so `main` history never grows and
    Pages is not rebuilt on every refresh.
 4. The page fetches them from `raw.githubusercontent.com/<repo>/data/…` (the URL is in the
@@ -42,13 +46,17 @@ older data file simply gives a plain S&P chart.
 
 Things worth knowing:
 
-- Data is **delayed ~15 minutes**. The page shows the real timestamp and warns if the data is stale.
-- The source is an **unofficial endpoint** (the JSON behind cboe.com's quote pages). Yahoo, Stooq and FRED were tried
-  first and all fail from GitHub's runners (429 / bot check / timeouts). If Cboe changes its format, the job fails
-  loudly (the unit tests in `scripts/market-data.test.mjs` pin the format) and the page keeps showing the last good data.
+- Data is **end-of-day**: the page shows the date of the last close and warns if the data is stale. There is no
+  intraday (1D / 5D) view.
+- **The job fails loudly.** If the key is missing, or any series is more than 6 days old (or no request worked), the
+  run publishes whatever it could fetch and then finishes red, so GitHub emails the repository owner. (The previous
+  source, Cboe's CDN, started refusing GitHub's runners on 19 Nov 2026 and the old job kept reporting success while the
+  site went stale; that is why this check exists.) The unit tests in `scripts/market-data.test.mjs` pin the format.
+- To test without publishing: Actions → market-data → *Run workflow* → untick **publish** (dry run; the logs show what
+  would be written).
 - Nothing is ever fabricated: if data can't be loaded the section says so.
 - GitHub pauses scheduled workflows after 60 days without repository activity — re-enable it from the Actions tab.
-- Run it locally: `node scripts/market-data.mjs out` (Node 18+). Tests: `node --test scripts/market-data.test.mjs`.
+- Run it locally: `MARKET_API_KEY=… node scripts/market-data.mjs out` (Node 18+). Tests: `node --test scripts/market-data.test.mjs`.
 
 ## How the site is organised
 

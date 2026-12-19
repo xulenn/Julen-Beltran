@@ -1,20 +1,26 @@
 name: market-data
 
-# Refreshes the S&P 500 data shown on the site and publishes it to the `data` branch
-# (a single force-pushed commit, so history never grows and `main` is never touched).
-# The site reads https://raw.githubusercontent.com/<owner>/<repo>/data/{live,history}.json
+# Refreshes the market data shown on the site once per trading day and publishes it to the
+# `data` branch (a single force-pushed commit, so history never grows and `main` is never touched).
+# The site reads https://raw.githubusercontent.com/<owner>/<repo>/data/{live,history,hist-*,sessions}.json
+#
+# Prices are end-of-day bars from the Massive (formerly Polygon.io) REST API. The API key is the
+# repository secret MARKET_API_KEY (Settings > Secrets and variables > Actions); it is sent only in
+# an Authorization header and never printed.
+#
+# If the data stalls (no key, key rejected, provider down for several days) the job finishes red,
+# so GitHub emails the repository owner instead of the site quietly going stale.
 
 on:
   schedule:
-    - cron: '*/10 13-21 * * 1-5' # US market hours (UTC), every ~10 min. GitHub may delay runs.
-    - cron: '35 22 * * 1-5'      # just after the close: final prints + fresh daily history
-    - cron: '17 6 * * *'         # daily heartbeat
+    - cron: '30 23 * * 1-5' # evening after the US close (UTC), Mon-Fri. GitHub may delay runs.
+    - cron: '30 7 * * 2-6'  # early-morning catch-up in case the evening run was late or missed
   workflow_dispatch:
     inputs:
-      force_history:
-        description: 'Re-download the full S&P 500 history even if it is fresh'
+      publish:
+        description: 'Publish the result to the data branch (untick for a dry run that only logs)'
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: market-data
@@ -26,7 +32,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -49,11 +55,11 @@ jobs:
       - name: Fetch market data
         id: fetch
         env:
-          FORCE_HISTORY: ${{ inputs.force_history && '1' || '' }}
+          MARKET_API_KEY: ${{ secrets.MARKET_API_KEY }}
         run: node scripts/market-data.mjs out
 
       - name: Publish to data branch
-        if: steps.fetch.outputs.changed == 'true'
+        if: steps.fetch.outputs.changed == 'true' && inputs.publish != false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -64,3 +70,11 @@ jobs:
           git add -A
           git commit -q -m "market data $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+
+      - name: Fail loudly if the data is stale
+        if: steps.fetch.outputs.problem != ''
+        env:
+          PROBLEM: ${{ steps.fetch.outputs.problem }}
+        run: |
+          echo "::error title=Market data is stale::${PROBLEM}"
+          exit 1
